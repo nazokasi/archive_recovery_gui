@@ -33,3 +33,24 @@ Python, Rust veya ek kütüphane kurmanıza gerek yoktur.
 ```cmd
 cd tauri_ui
 npm run tauri dev
+```
+
+### Klasik Python (`CustomTkinter`) Arayüzünü Çalıştırma
+```cmd
+.\.venv\Scripts\python.exe main.py
+```
+
+### Tek Kurulum Sihirbazı (`Setup.exe`) Derleme
+Proje kök dizininde:
+```powershell
+.\build_installer.ps1
+```
+Çıktı dosyası `tauri_ui\src-tauri\target\release\bundle\nsis\` altında oluşturulur.
+
+## Klasör Yapısı
+
+- `engines/` — Harici motor bölgesi (`hashcat/`, `john/`, `prince/`). Kurulum sihirbazıyla kurulduğunda yazılabilir `%LOCALAPPDATA%\ArchiveRecoveryGUI` dizinini kullanır.
+- `appdata/temp/` — Hashcat çalışma dizini (`cwd`) ve geçici `target.hash`.
+- `appdata/data/` — Kırılan şifrelerin kalıcı arşivi (`cracked.potfile`).
+- `tauri_ui/` — Rust + Tauri v2 / React + TypeScript masaüstü arayüzü.
+- `tests/` — Birim testleri (`python -m unittest discover -s tests -v`).
