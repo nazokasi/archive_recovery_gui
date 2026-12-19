@@ -233,3 +233,14 @@ appdata/
 *.7z
 *.txt
 !requirements.txt
+
+# Tauri & frontend build artifacts
+tauri_ui/node_modules/
+tauri_ui/dist/
+tauri_ui/src-tauri/target/
+tauri_ui/src-tauri/gen/
+tauri_ui/src-tauri/bin/*.exe
+# Ekstra güvenlik / önbellek
+*.potfile
+*.tsbuildinfo
+tauri_ui/.vite/
