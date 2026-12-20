@@ -49,8 +49,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   sidebar_open: false,
   auto_check_updates: true,
   accent_theme: "apple_blue",
+  colorful_buttons: false,
   animations_enabled: true,
-  compact_mode: false,
+  compact_mode: true,
 };
 
 function bridgeCall<T = unknown>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
@@ -183,7 +184,7 @@ export default function App() {
       try {
         const loaded = await bridgeCall<AppSettings>("load_settings");
         if (!active) return;
-        setSettings(loaded);
+        setSettings({ ...loaded, compact_mode: true });
         if (loaded.last_wordlist) setWordlistPath(loaded.last_wordlist);
         if (loaded.last_rule) setSelectedRulePath(loaded.last_rule);
         if (loaded.backend_devices) {
@@ -194,11 +195,9 @@ export default function App() {
               .filter((n) => !Number.isNaN(n) && n > 0)
           );
         }
-        if (loaded.last_section && loaded.last_section in NAV_TITLES) {
-          const sec = loaded.last_section as SectionKey;
-          setActiveSection(sec);
-          if (ATTACK_SECTIONS.has(sec)) lastAttackRef.current = sec;
-        }
+        // Always open on the Mask Attack screen at startup.
+        setActiveSection("mask");
+        lastAttackRef.current = "mask";
       } catch {
         // ignore startup load errors
       }
@@ -280,7 +279,7 @@ export default function App() {
           if (event.payload.type === "drop" && event.payload.paths.length > 0) {
             const p = event.payload.paths[0];
             const lower = p.toLowerCase();
-            if (lower.endsWith(".zip") || lower.endsWith(".rar")) {
+            if (lower.endsWith(".zip") || lower.endsWith(".rar") || lower.endsWith(".7z")) {
               handleArchivePath(p);
             } else if (lower.endsWith(".txt")) {
               setWordlistPath(p);
@@ -366,7 +365,7 @@ export default function App() {
     const picked = await openDialog({
       multiple: false,
       title: "Şifreli Arşiv Seç",
-      filters: [{ name: "Desteklenen Arşivler", extensions: ["zip", "rar"] }],
+      filters: [{ name: "Desteklenen Arşivler", extensions: ["zip", "rar", "7z"] }],
     });
     if (typeof picked === "string") {
       await handleArchivePath(picked);
@@ -532,6 +531,7 @@ export default function App() {
     <div
       className={`app-shell ${settings.compact_mode ? "compact" : ""}`}
       data-theme={settings.accent_theme}
+      data-colorful-buttons={settings.colorful_buttons ? "on" : "off"}
       data-animations={settings.animations_enabled ? "on" : "off"}
     >
       {/* Top Frosted Header */}
@@ -621,34 +621,36 @@ export default function App() {
         {/* Main Content */}
         <main className="main-area">
           {/* Archive Selection Card */}
-          <section className="glass-card">
-            <div className="archive-row">
-              <button
-                className="btn btn-primary"
-                disabled={engineState !== "ready" || isRunning}
-                onClick={onBrowseArchive}
-              >
-                Arşiv Seç (.zip / .rar)
-              </button>
-              <span className="archive-path" title={archivePath}>
-                {archivePath || "Arşiv dosyasını seçin veya pencereye sürükleyip bırakın."}
-              </span>
-              <select
-                className="select"
-                disabled={targets.length <= 1 || isRunning}
-                value={selectedTargetIdx}
-                onChange={(e) => setSelectedTargetIdx(Number(e.target.value))}
-              >
-                <option value={-1}>Tümü (Otomatik Sıra)</option>
-                {targets.map((t, idx) => (
-                  <option key={`${t.mode}-${idx}`} value={idx}>
-                    #{idx + 1}: {t.format_tag} (-m {t.mode}){t.entry_name ? ` [${t.entry_name}]` : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className={`hash-badge ${hashStatus.kind}`}>{hashStatus.text}</div>
-          </section>
+          {activeSection !== "settings" && (
+            <section className="glass-card">
+              <div className="archive-row">
+                <button
+                  className="btn btn-primary"
+                  disabled={engineState !== "ready" || isRunning}
+                  onClick={onBrowseArchive}
+                >
+                  Arşiv Seç (.zip / .rar / .7z)
+                </button>
+                <span className="archive-path" title={archivePath}>
+                  {archivePath || "Arşiv dosyasını seçin veya pencereye sürükleyip bırakın."}
+                </span>
+                <select
+                  className="select"
+                  disabled={targets.length <= 1 || isRunning}
+                  value={selectedTargetIdx}
+                  onChange={(e) => setSelectedTargetIdx(Number(e.target.value))}
+                >
+                  <option value={-1}>Tümü (Otomatik Sıra)</option>
+                  {targets.map((t, idx) => (
+                    <option key={`${t.mode}-${idx}`} value={idx}>
+                      #{idx + 1}: {t.format_tag} (-m {t.mode}){t.entry_name ? ` [${t.entry_name}]` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className={`hash-badge ${hashStatus.kind}`}>{hashStatus.text}</div>
+            </section>
+          )}
 
           {/* Active Workspace View */}
           <section className="glass-card workspace-card">
@@ -940,7 +942,7 @@ export default function App() {
             )}
 
             {activeSection === "settings" && (
-              <div className="view-enter" key="settings">
+              <div className="view-enter settings-view" key="settings">
                 <h2 className="section-title">Ayarlar & Özelleştirme</h2>
 
                 {/* Theme & UI Customization */}
@@ -958,16 +960,18 @@ export default function App() {
                       </button>
                     ))}
                   </div>
+                  <div className="theme-mode-row">
+                    <Switch
+                      checked={settings.colorful_buttons}
+                      onChange={(val) => persistSettings({ colorful_buttons: val })}
+                      label="Renkli Butonlar"
+                    />
+                  </div>
                   <div className="field-row">
                     <Switch
                       checked={settings.animations_enabled}
                       onChange={(val) => persistSettings({ animations_enabled: val })}
                       label="Yaylı Animasyonlar (Spring Physics)"
-                    />
-                    <Switch
-                      checked={settings.compact_mode}
-                      onChange={(val) => persistSettings({ compact_mode: val })}
-                      label="Kompakt Yerleşim"
                     />
                     <Switch
                       checked={settings.auto_check_updates}
@@ -1090,6 +1094,7 @@ export default function App() {
           </section>
 
           {/* Controls & Live Telemetry */}
+          {activeSection !== "settings" && (
           <section className="glass-card">
             <div className="control-top">
               <div className="field-row">
@@ -1168,11 +1173,12 @@ export default function App() {
               </div>
             </div>
           </section>
+          )}
 
           {/* Cracked Result Banner */}
           {crackedResult && (
             <section className="result-card">
-              <strong style={{ color: "#4ade80" }}>Kırılan Şifre ({crackedResult.tag}):</strong>
+              <strong style={{ color: "var(--success-text)" }}>Kırılan Şifre ({crackedResult.tag}):</strong>
               <input
                 className="input"
                 style={{ flex: 1, fontWeight: 700, fontSize: 15 }}

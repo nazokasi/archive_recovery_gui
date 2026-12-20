@@ -72,6 +72,7 @@ export interface AppSettings {
   sidebar_open: boolean;
   auto_check_updates: boolean;
   accent_theme: string;
+  colorful_buttons: boolean;
   animations_enabled: boolean;
   compact_mode: boolean;
 }

@@ -97,12 +97,9 @@ class ArchiveRecoveryApp(ctk.CTk):
 
         self._indeterminate_active = False
         self._sidebar_open = False
-        self._active_section = (
-            self.settings.last_section if self.settings.last_section in NAV_TITLES else "mask"
-        )
-        self._last_attack_section = (
-            self._active_section if self._active_section in ATTACK_SECTIONS else "mask"
-        )
+        # Always open on the Mask Attack screen at startup.
+        self._active_section = "mask"
+        self._last_attack_section = "mask"
         self._nav_buttons: dict[str, ctk.CTkButton] = {}
         self._views: dict[str, ctk.CTkFrame] = {}
 
@@ -286,7 +283,7 @@ class ArchiveRecoveryApp(ctk.CTk):
 
         self.select_file_btn = ctk.CTkButton(
             self.file_frame,
-            text="Arşiv Seç (.zip / .rar)",
+            text="Arşiv Seç (.zip / .rar / .7z)",
             corner_radius=10,
             width=185,
             height=36,
@@ -1300,7 +1297,12 @@ class ArchiveRecoveryApp(ctk.CTk):
     def _on_select_archive(self) -> None:
         file_path = filedialog.askopenfilename(
             title="Şifreli Arşiv Seç",
-            filetypes=[("Desteklenen Arşivler", "*.zip *.rar"), ("ZIP", "*.zip"), ("RAR", "*.rar")],
+            filetypes=[
+                ("Desteklenen Arşivler", "*.zip *.rar *.7z"),
+                ("ZIP", "*.zip"),
+                ("RAR", "*.rar"),
+                ("7Z", "*.7z"),
+            ],
         )
         if not file_path:
             return

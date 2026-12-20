@@ -7,6 +7,7 @@ from pathlib import Path
 
 @dataclass
 class AppSettings:
+    settings_version: int = 3
     last_section: str = "mask"
     last_wordlist: str = ""
     last_rule: str = ""
@@ -21,8 +22,9 @@ class AppSettings:
     sidebar_open: bool = False
     auto_check_updates: bool = True
     accent_theme: str = "apple_blue"
+    colorful_buttons: bool = False
     animations_enabled: bool = True
-    compact_mode: bool = False
+    compact_mode: bool = True
 
 
 class ConfigManager:
@@ -38,6 +40,7 @@ class ConfigManager:
             raw = json.loads(self.config_path.read_text(encoding="utf-8"))
             defaults = AppSettings()
             return AppSettings(
+                settings_version=defaults.settings_version,
                 last_section=str(raw.get("last_section", defaults.last_section)),
                 last_wordlist=str(raw.get("last_wordlist", defaults.last_wordlist)),
                 last_rule=str(raw.get("last_rule", defaults.last_rule)),
@@ -54,8 +57,9 @@ class ConfigManager:
                 sidebar_open=bool(raw.get("sidebar_open", defaults.sidebar_open)),
                 auto_check_updates=bool(raw.get("auto_check_updates", defaults.auto_check_updates)),
                 accent_theme=str(raw.get("accent_theme", defaults.accent_theme)),
+                colorful_buttons=bool(raw.get("colorful_buttons", defaults.colorful_buttons)),
                 animations_enabled=bool(raw.get("animations_enabled", defaults.animations_enabled)),
-                compact_mode=bool(raw.get("compact_mode", defaults.compact_mode)),
+                compact_mode=True,
             )
         except Exception:
             return AppSettings()

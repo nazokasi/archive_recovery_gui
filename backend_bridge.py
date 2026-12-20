@@ -172,6 +172,14 @@ class BackendBridge:
 
         if cmd == "extract_hash":
             archive_path = Path(str(args.get("archive_path", "")))
+            # .7z extraction is pure Python and does not require external John tools.
+            if archive_path.suffix.lower() == ".7z":
+                extractor = HashExtractor(
+                    zip2john_path=Path("zip2john"),
+                    rar2john_path=Path("rar2john"),
+                )
+                targets = extractor.extract(archive_path)
+                return [asdict(t) for t in targets]
             paths = self.engine_paths or self.engine_manager.scan_engines()
             if not paths.zip2john or not paths.rar2john:
                 raise RuntimeError("zip2john/rar2john motorları hazır değil.")

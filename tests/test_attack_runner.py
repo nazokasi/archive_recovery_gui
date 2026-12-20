@@ -133,6 +133,35 @@ class TestAttackRunnerHelpers(unittest.TestCase):
             )
             self.assertIn("7", cmd_hyb7)
 
+    def test_build_hashcat_commands_mode_11600_all_attack_modes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            wl = tmp_dir / "dict.txt"
+            wl.write_text("1234\n", encoding="utf-8")
+            rule = tmp_dir / "best.rule"
+            rule.write_text(":\n", encoding="utf-8")
+            target_file = tmp_dir / "target.hash"
+            pot = tmp_dir / "cracked.potfile"
+
+            configs = [
+                AttackConfig(mode="mask", custom_mask="?d?d?d?d"),
+                AttackConfig(mode="dictionary", wordlist_path=wl, rule_path=rule),
+                AttackConfig(mode="hybrid_wl_mask", wordlist_path=wl, custom_mask="?d?d"),
+                AttackConfig(mode="hybrid_mask_wl", wordlist_path=wl, custom_mask="?d?d"),
+                AttackConfig(mode="ram_pipe", keywords=["alpha"]),
+            ]
+            for cfg in configs:
+                cmd = build_hashcat_command(
+                    Path("hashcat.exe"),
+                    target_file,
+                    pot,
+                    11600,
+                    cfg,
+                )
+                idx = cmd.index("-m")
+                self.assertEqual(cmd[idx + 1], "11600", msg=f"mode={cfg.mode}")
+                self.assertNotIn("11600", cmd[: idx - 1])
+
     def test_runner_reads_outfile_even_when_potfile_disabled(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
